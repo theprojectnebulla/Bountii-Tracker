@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Learning Database - Bountii Tracker</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="https://img.icons8.com/ios-filled/50/000000/bug.png">
+    <link rel="shortcut icon" type="image/png" href="https://img.icons8.com/ios-filled/50/000000/bug.png">
+
+    <!-- Bootstrap 3 (classic look) -->
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css">
+    
+    <!-- Google Fonts - Jersey 15 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Jersey+15&display=swap" rel="stylesheet">
+
+    <style>
+      body { 
+        padding-top: 50px; 
+        padding-bottom: 80px;
+        font-family: "Jersey 15", sans-serif;
+        font-weight: 400;
+        font-style: normal;
+      }
+      .navbar-brand img { height: 22px; margin-right: 8px; display: inline-block; vertical-align: middle; }
+      .navbar-brand span { vertical-align: middle; font-weight: 600; font-size: 18px; }
+      .table-condensed{ font-size: 11px; }
+      .page-header { margin-top: 0; }
+      .text-xs { font-size: 11px; }
+      .input-xs { height: 24px; padding: 2px 6px; font-size: 12px; }
+      .btn-xs { padding: 2px 8px; }
+      .table thead th { white-space: nowrap; }
+      .help-hint { color: #777; font-size: 12px; }
+      .hidden { display: none; }
+      .truncate { max-width: 380px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .kpi { font-weight: 600; }
+      .kpi small { color: #777; font-weight: normal; }
+      .modal .form-control { font-size: 13px; }
+      
+      /* Jersey 15 font class for specific elements */
+      .jersey-15-regular {
+        font-family: "Jersey 15", sans-serif;
+        font-weight: 400;
+        font-style: normal;
+      }
+    </style>
+  </head>
+  <body>
+
+    <!-- Fixed navbar -->
+    <nav class="navbar navbar-inverse navbar-fixed-top">
+      <div class="container">
+        <div class="navbar-header">
+          <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#navbar" aria-expanded="false" aria-controls="navbar">
+            <span class="sr-only">Toggle navigation</span>
+            <span class="icon-bar"></span>
+            <span class="icon-bar"></span>
+            <span class="icon-bar"></span>
+          </button>
+          <a class="navbar-brand" href="bountii_tracker.html">
+            <img src="https://img.icons8.com/ios-filled/50/ffffff/bug.png" alt="logo">
+            <span>BugBounty Tracker Pro</span>
+          </a>
+        </div>
+        <div id="navbar" class="collapse navbar-collapse">
+          <ul class="nav navbar-nav">
+            <li><a href="bountii_tracker.html">Tracker Dashboard</a></li>
+            <li class="active"><a href="learning.html">Researcher DB</a></li>
+          </ul>
+          <ul class="nav navbar-nav navbar-right">
+            <li><a href="#" data-toggle="modal" data-target="#sheetsModal">Sheets</a></li>
+          </ul>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Custom Alert Modal -->
+    <div id="alertModal" class="modal fade" tabindex="-1" role="dialog">
+      <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+          <div class="modal-header">
+            <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            <h4 class="modal-title" id="alertTitle">Alert</h4>
+          </div>
+          <div class="modal-body">
+            <p id="alertMessage"></p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-primary" data-dismiss="modal">OK</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sheets Settings Modal -->
+    <div id="sheetsModal" class="modal fade" tabindex="-1" role="dialog">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            <h4 class="modal-title">Learning Database Sheet Configuration</h4>
+          </div>
+          <div class="modal-body">
+            <h4>Learning Database Sheet</h4>
+            <p class="help-hint">Create a Google Sheet with columns: <code>URL, Tag, Date</code> (optional: <code>Title</code>). Share as "Anyone with link - Viewer".</p>
+            <div class="form-group">
+              <label>Learning Database Google Sheet Link (or ID)</label>
+              <input type="text" class="form-control" id="learning-sheet-link" placeholder="Paste your learning database sheet URL">
+            </div>
+            <div class="form-group">
+              <label>Sheet Tab GID (optional)</label>
+              <input type="text" class="form-control" id="learning-sheet-gid" placeholder="e.g., 0 (leave blank to use first tab)">
+            </div>
+            <div class="alert alert-info" id="learning-preview" style="display:none; margin-bottom:0;"></div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+            <button type="button" id="gs-save" class="btn btn-primary">Save Learning DB Config</button>
+            <button type="button" id="learning-test" class="btn btn-link">Test Connection</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="container theme-showcase" role="main">
+      <div class="page-header" style="margin-top: 30px; margin-bottom: 30px;">
+        <div class="row">
+          <div class="col-sm-12 text-center">
+            <h2 style="margin-top:0; margin-bottom: 10px;">📚 Researcher's Database</h2>
+            <p class="help-hint" style="font-size: 16px; margin-bottom: 0;">Your curated collection of security research resources</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="row text-center" style="margin-bottom: 20px;">
+        <div class="col-sm-12">
+          <div class="alert alert-info">
+            <strong>💡 Getting Started:</strong> Configure your Researcher's Database Google Sheet in the "Sheets" menu, then click "Sync" to import your resources.
+          </div>
+        </div>
+      </div>
+
+      <div class="row" style="margin-bottom: 20px;">
+        <div class="col-md-4">
+          <div class="form-group">
+            <label>Filter by Tag</label>
+            <select id="learning-tag-filter" class="form-control">
+              <option value="">All Tags</option>
+            </select>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="form-group">
+            <label>Filter by Date</label>
+            <select id="learning-date-filter" class="form-control">
+              <option value="">All Dates</option>
+            </select>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="form-group">
+            <label>&nbsp;</label>
+            <button id="learning-sync" class="btn btn-primary btn-block">Sync Researcher's DB</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col-md-12">
+          <div class="table-responsive">
+            <table class="table table-striped table-hover">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Tag</th>
+                  <th>URL</th>
+                </tr>
+              </thead>
+              <tbody id="learning-table-body">
+                <tr>
+                  <td colspan="3" class="text-center text-muted">No learning resources found. Click "Sync Learning DB" to import from Google Sheets.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer" style="background-color: #f5f5f5; padding: 20px 0; border-top: 1px solid #e7e7e7; position: fixed; bottom: 0; width: 100%; z-index: 1000;">
+      <div class="container">
+        <div class="row">
+          <div class="col-md-12 text-center">
+            <p style="margin: 0; color: #777; font-size: 14px;">
+              <strong>The Project Nebulla</strong> | Empowering Security Researchers
+            </p>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <!-- jQuery + Bootstrap JS -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/js/bootstrap.min.js"></script>
+
+    <script>
+      (function(){
+        const LEARNING_STORAGE_KEY = 'bountydash:learning:v1';
+        const LEARNING_SHEET_KEY = 'bountydash:learning-sheet:v1';
+
+        // Custom alert function
+        function showAlert(title, message) {
+          $('#alertTitle').text(title);
+          $('#alertMessage').text(message);
+          $('#alertModal').modal('show');
+        }
+
+        // Learning Database functions
+        function saveLearningSheet(cfg){ localStorage.setItem(LEARNING_SHEET_KEY, JSON.stringify(cfg)); }
+        function loadLearningSheet(){ try { return JSON.parse(localStorage.getItem(LEARNING_SHEET_KEY)||'null'); } catch(e){ return null; } }
+        function saveLearningData(data){ localStorage.setItem(LEARNING_STORAGE_KEY, JSON.stringify(data)); }
+        function loadLearningData(){ try { return JSON.parse(localStorage.getItem(LEARNING_STORAGE_KEY)||'[]'); } catch(e){ return []; } }
+
+        // Google Sheets helpers
+        function parseGoogleSheetLink(input){
+          const s = (input||'').trim();
+          if(!s) return { id:'', gid:'' };
+          if(/^[a-zA-Z0-9-_]{20,}$/.test(s)) return { id:s, gid:'' };
+          const idMatch = s.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+          const gidMatch = s.match(/[?&]gid=(\d+)/);
+          return { id: idMatch? idMatch[1] : s, gid: gidMatch? gidMatch[1] : '' };
+        }
+
+        function buildCsvUrl(id, gid){
+          const g = gid && String(gid).length ? gid : '0';
+          return `https://docs.google.com/spreadsheets/d/${id}/export?format=csv&gid=${g}`;
+        }
+
+        async function fetchCsv(url){
+          const proxyUrl = `/api/proxy/sheets?url=${encodeURIComponent(url)}`;
+          try {
+            const r = await fetch(proxyUrl);
+            if (!r.ok) {
+              throw new Error(`HTTP ${r.status}: ${r.statusText}`);
+            }
+            const text = await r.text();
+            if (!text || !text.trim()) {
+              throw new Error('Empty response from server');
+            }
+            return text;
+          } catch (error) {
+            throw new Error(`Failed to fetch Google Sheets data: ${error.message}`);
+          }
+        }
+
+        function splitCSVLine(line){
+          const out = []; let cur = ''; let inQ=false;
+          for(let i=0;i<line.length;i++){
+            const c = line[i];
+            if(c === '"'){
+              if(inQ && line[i+1] === '"'){ cur+='"'; i++; }
+              else inQ = !inQ;
+            } else if(c === ',' && !inQ){ out.push(cur); cur=''; }
+            else { cur += c; }
+          }
+          out.push(cur);
+          return out;
+        }
+
+        function sanitizeDate(v){
+          const s = (v||'').trim();
+          if(!s) return '';
+          if(/\d{4}-\d{2}-\d{2}/.test(s)) return s;
+          const dashMatch = s.match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/);
+          if(dashMatch) {
+            const day = ('0'+dashMatch[1]).slice(-2);
+            const month = ('0'+dashMatch[2]).slice(-2);
+            const year = dashMatch[3];
+            return `${year}-${month}-${day}`;
+          }
+          const slashMatch = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+          if(slashMatch) {
+            const d = ('0'+slashMatch[1]).slice(-2);
+            const mo = ('0'+slashMatch[2]).slice(-2);
+            const y = (slashMatch[3].length===2?('20'+slashMatch[3]):slashMatch[3]);
+            return y+'-'+mo+'-'+d;
+          }
+          return s;
+        }
+
+        function escapeHtml(str){ return (str||'').replace(/[&<>\"]/g, s=> ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[s])); }
+
+        // Learning Database configuration functions
+        function saveLearningConfig(){
+          const { id, gid } = parseGoogleSheetLink(document.getElementById('learning-sheet-link').value);
+          if(!id){ 
+            showAlert('Invalid Input', 'Please paste a valid Learning Database Google Sheet URL or ID.'); 
+            return; 
+          }
+          saveLearningSheet({ id, gid });
+          updateLearningPreview();
+          showAlert('Settings Saved', 'Learning Database configuration saved successfully.');
+        }
+
+        async function testLearningSheet(){
+          const { id, gid } = parseGoogleSheetLink(document.getElementById('learning-sheet-link').value);
+          if(!id){ 
+            showAlert('Invalid Input', 'Enter a valid Learning Database Sheet URL or ID first.'); 
+            return; 
+          }
+          const url = buildCsvUrl(id, gid);
+          try{
+            const csv = await fetchCsv(url);
+            const lineCount = csv.split(/\n/).filter(Boolean).length;
+            document.getElementById('learning-preview').style.display = 'block';
+            document.getElementById('learning-preview').textContent = `Fetched ${lineCount} lines from: ${url}`;
+          }catch(e){ 
+            document.getElementById('learning-preview').style.display = 'block';
+            document.getElementById('learning-preview').textContent = 'Fetch failed: '+e.message; 
+          }
+        }
+
+        function updateLearningPreview(){
+          const { id, gid } = parseGoogleSheetLink(document.getElementById('learning-sheet-link').value);
+          if(!id){ 
+            document.getElementById('learning-preview').style.display = 'none'; 
+            return; 
+          }
+          const url = buildCsvUrl(id, gid);
+          document.getElementById('learning-preview').style.display = 'block';
+          document.getElementById('learning-preview').textContent = 'CSV URL: '+url;
+        }
+
+        // Learning Database functions
+        async function syncLearningDb(){
+          const cfg = loadLearningSheet();
+          if(!cfg || !cfg.id){ 
+            showAlert('Learning DB Error', 'Please configure your Learning Database Google Sheet first. Use the format: URL, Tag, Date');
+            return; 
+          }
+          
+          try{
+            const url = buildCsvUrl(cfg.id, cfg.gid);
+            const csv = await fetchCsv(url);
+            const parsed = parseLearningCSV(csv);
+            if(parsed.length === 0){ 
+              showAlert('Learning DB Error', 'Fetched sheet but found no rows. Check headers: URL, Tag, Date'); 
+              return; 
+            }
+            
+            saveLearningData(parsed);
+            populateLearningFilters(parsed);
+            renderLearningTable(parsed);
+            showAlert('Learning DB Synced', 'Synced '+parsed.length+' learning resources from Google Sheets.');
+          } catch(err){
+            showAlert('Learning DB Sync Failed', 'Failed to sync learning database: '+(err.message||err));
+          }
+        }
+
+        function parseLearningCSV(text){
+          const lines = text.replace(/\r\n?/g,'\n').split('\n').filter(Boolean);
+          if(lines.length === 0) return [];
+          const headers = splitCSVLine(lines[0]).map(h => h.trim());
+          const res = [];
+          
+          for(let i=1;i<lines.length;i++){
+            const cols = splitCSVLine(lines[i]);
+            if(cols.length === 0) continue;
+            const obj = {};
+            headers.forEach((h,idx)=> obj[h] = (cols[idx]||'').trim());
+            
+            // Extract title from URL if not provided
+            if(!obj['Title'] && obj['URL']) {
+              try {
+                const url = new URL(obj['URL']);
+                obj['Title'] = url.hostname + url.pathname;
+              } catch(e) {
+                obj['Title'] = obj['URL'];
+              }
+            }
+            
+            // Sanitize date
+            if(obj['Date']) obj['Date'] = sanitizeDate(obj['Date']);
+            
+            res.push(obj);
+          }
+          return res;
+        }
+
+        function populateLearningFilters(data){
+          const tagFilter = document.getElementById('learning-tag-filter');
+          const dateFilter = document.getElementById('learning-date-filter');
+          
+          // Clear existing options
+          tagFilter.innerHTML = '<option value="">All Tags</option>';
+          dateFilter.innerHTML = '<option value="">All Dates</option>';
+          
+          // Get unique tags
+          const tags = [...new Set(data.map(item => item['Tag']).filter(Boolean))].sort();
+          tags.forEach(tag => {
+            const option = document.createElement('option');
+            option.value = tag;
+            option.textContent = tag;
+            tagFilter.appendChild(option);
+          });
+          
+          // Get unique dates
+          const dates = [...new Set(data.map(item => item['Date']).filter(Boolean))].sort().reverse();
+          dates.forEach(date => {
+            const option = document.createElement('option');
+            option.value = date;
+            option.textContent = date;
+            dateFilter.appendChild(option);
+          });
+        }
+
+        function filterLearningDb(){
+          const tagFilter = document.getElementById('learning-tag-filter').value;
+          const dateFilter = document.getElementById('learning-date-filter').value;
+          const data = loadLearningData();
+          
+          let filtered = data;
+          
+          if(tagFilter) {
+            filtered = filtered.filter(item => item['Tag'] === tagFilter);
+          }
+          
+          if(dateFilter) {
+            filtered = filtered.filter(item => item['Date'] === dateFilter);
+          }
+          
+          renderLearningTable(filtered);
+        }
+
+        function renderLearningTable(data){
+          const tbody = document.getElementById('learning-table-body');
+          tbody.innerHTML = '';
+          
+          if(data.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted">No learning resources found matching your filters.</td></tr>';
+            return;
+          }
+          
+          data.forEach((item, index) => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td>${item['Date'] || ''}</td>
+              <td><span class="label label-primary">${escapeHtml(item['Tag'] || '')}</span></td>
+              <td><a href="${item['URL']}" target="_blank" class="truncate" title="${escapeHtml(item['URL'])}">${escapeHtml(item['URL'])}</a></td>
+            `;
+            tbody.appendChild(tr);
+          });
+        }
+
+        // Event listeners
+        document.getElementById('learning-sync').addEventListener('click', syncLearningDb);
+        document.getElementById('learning-tag-filter').addEventListener('change', filterLearningDb);
+        document.getElementById('learning-date-filter').addEventListener('change', filterLearningDb);
+        
+        // Sheet configuration event listeners
+        document.getElementById('gs-save').addEventListener('click', saveLearningConfig);
+        document.getElementById('learning-test').addEventListener('click', testLearningSheet);
+        
+        // Load saved learning sheet configuration
+        const learningCfg = loadLearningSheet();
+        if(learningCfg && learningCfg.id){
+          document.getElementById('learning-sheet-link').value = learningCfg.id;
+          document.getElementById('learning-sheet-gid').value = learningCfg.gid||'';
+          updateLearningPreview();
+        }
+        
+        // Add input event listeners for preview updates
+        document.getElementById('learning-sheet-link').addEventListener('input', updateLearningPreview);
+        document.getElementById('learning-sheet-gid').addEventListener('input', updateLearningPreview);
+
+        // Load existing data on page load
+        const data = loadLearningData();
+        if(data.length > 0) {
+          populateLearningFilters(data);
+          renderLearningTable(data);
+        }
+      })();
+    </script>
+  </body>
+</html>
